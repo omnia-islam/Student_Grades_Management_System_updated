@@ -1,6 +1,5 @@
 
 using System;
-using System.Collections.Generic;
 using System.Data;
 using System.Drawing;
 using System.Windows.Forms;
@@ -11,14 +10,11 @@ namespace Student_Grades_Management_System
 {
     public partial class DashboardForm : Form
     {
-        private bool responsiveLayoutInitialized;
-
-        // حفظ المقاسات والإحداثيات الأصلية للعناصر داخل الكروت.
-        private readonly Dictionary<Control, Rectangle> originalControlBounds =
-            new Dictionary<Control, Rectangle>();
-
-        private readonly Dictionary<Panel, int> originalCardWidths =
-            new Dictionary<Panel, int>();
+        private const int SidebarWidth = 202;
+        private const int MainLeft = 207;
+        private const int MainRightMargin = 12;
+        private const int MainTop = 71;
+        private const int MainBottomMargin = 18;
 
         public DashboardForm()
         {
@@ -27,479 +23,321 @@ namespace Student_Grades_Management_System
             FormBorderStyle = FormBorderStyle.Sizable;
             MaximizeBox = true;
             MinimizeBox = true;
-            StartPosition = FormStartPosition.CenterScreen;
-            MinimumSize = new Size(1100, 700);
+            MinimumSize = new Size(1000, 650);
 
-            CreateRecentGradesTitle();
-
-            SaveOriginalCardLayout();
-
-            ConfigureResponsiveLayout();
-
-            // Navigation events.
             btnStudents.Click += btnStudents_Click;
             btnGrades.Click += btnGrades_Click;
             btnCourses.Click += btnCourses_Click;
             btnReports.Click += btnReports_Click;
 
-            // Logout events.
-            btnLogout.Click += btnLogout_Click;
-            picLogout.Click += btnLogout_Click;
-
-            Shown += DashboardForm_Shown;
+            Resize += DashboardForm_Resize;
+            ApplyResponsiveLayout();
         }
 
-        // =========================
-        // RECENT GRADES TITLE
-        // =========================
-
-        private void CreateRecentGradesTitle()
+        private void DashboardForm_Load(object sender, EventArgs e)
         {
-            // إنشاء العنوان إذا لم يكن موجوداً بالفعل في Designer.
-            if (lblRecentGrades == null)
-            {
-                lblRecentGrades = new Label();
-                pnlRecentGrades.Controls.Add(lblRecentGrades);
-            }
-
-            lblRecentGrades.Name = "lblRecentGrades";
-            lblRecentGrades.Text = "Recent Grades";
-            lblRecentGrades.AutoSize = false;
-            lblRecentGrades.Size = new Size(250, 32);
-            lblRecentGrades.Location = new Point(30, 15);
-            lblRecentGrades.Font = new Font(
-                "Segoe UI",
-                13F,
-                FontStyle.Bold
-            );
-            lblRecentGrades.ForeColor = Color.FromArgb(31, 45, 75);
-            lblRecentGrades.TextAlign = ContentAlignment.MiddleLeft;
-            lblRecentGrades.BackColor = Color.Transparent;
-
-            lblRecentGrades.BringToFront();
-        }
-
-        // =========================
-        // SAVE ORIGINAL CARD LAYOUT
-        // =========================
-
-        private void SaveOriginalCardLayout()
-        {
-            SaveCardLayout(pnlStudentsCard);
-            SaveCardLayout(pnlGradesCard);
-            SaveCardLayout(pnlCoursesCard);
-            SaveCardLayout(pnlGPACard);
-        }
-
-        private void SaveCardLayout(Panel card)
-        {
-            originalCardWidths[card] = card.Width;
-
-            foreach (Control control in card.Controls)
-            {
-                originalControlBounds[control] = control.Bounds;
-
-                // العناصر الداخلية لا تتمدد تلقائياً مع الكارت.
-                control.Anchor = AnchorStyles.Top | AnchorStyles.Left;
-            }
+            ApplyResponsiveLayout();
+            LoadDashboardData();
         }
 
         // =========================
         // RESPONSIVE LAYOUT
         // =========================
 
-        private void ConfigureResponsiveLayout()
+        private void DashboardForm_Resize(object sender, EventArgs e)
         {
-            pnlSidebar.Anchor =
-                AnchorStyles.Top |
-                AnchorStyles.Bottom |
-                AnchorStyles.Left;
-
-            pnlHeader.Anchor =
-                AnchorStyles.Top |
-                AnchorStyles.Left |
-                AnchorStyles.Right;
-
-            pnlContent.Anchor =
-                AnchorStyles.Top |
-                AnchorStyles.Left |
-                AnchorStyles.Right;
-
-            pnlRecentGrades.Anchor =
-                AnchorStyles.Top |
-                AnchorStyles.Bottom |
-                AnchorStyles.Left |
-                AnchorStyles.Right;
-
-            dgvRecentGrades.Anchor =
-                AnchorStyles.Top |
-                AnchorStyles.Bottom |
-                AnchorStyles.Left |
-                AnchorStyles.Right;
-
-            lblRecentGrades.Anchor =
-                AnchorStyles.Top |
-                AnchorStyles.Left;
-
-            picLogo.SizeMode = PictureBoxSizeMode.Zoom;
-            picAdmin.SizeMode = PictureBoxSizeMode.Zoom;
-
-            pnlContent.Resize += pnlContent_Resize;
-            pnlHeader.Resize += pnlHeader_Resize;
-            pnlRecentGrades.Resize += pnlRecentGrades_Resize;
-
-            dgvRecentGrades.Resize += dgvRecentGrades_Resize;
-            dgvRecentGrades.DataBindingComplete +=
-                dgvRecentGrades_DataBindingComplete;
-
-            responsiveLayoutInitialized = true;
+            ApplyResponsiveLayout();
         }
 
-        private void DashboardForm_Shown(object? sender, EventArgs e)
+        private void ApplyResponsiveLayout()
         {
-            WindowState = FormWindowState.Maximized;
-
-            AdjustStatisticsCards();
-            AdjustHeaderControls();
-            AdjustRecentGradesGrid();
-        }
-
-        private void pnlContent_Resize(object? sender, EventArgs e)
-        {
-            if (responsiveLayoutInitialized)
-                AdjustStatisticsCards();
-        }
-
-        private void pnlHeader_Resize(object? sender, EventArgs e)
-        {
-            if (responsiveLayoutInitialized)
-                AdjustHeaderControls();
-        }
-
-        private void pnlRecentGrades_Resize(object? sender, EventArgs e)
-        {
-            if (responsiveLayoutInitialized)
-                AdjustRecentGradesGrid();
-        }
-
-        private void dgvRecentGrades_Resize(object? sender, EventArgs e)
-        {
-            if (responsiveLayoutInitialized)
-                AdjustRecentGradesRowHeights();
-        }
-
-        private void dgvRecentGrades_DataBindingComplete(
-            object? sender,
-            DataGridViewBindingCompleteEventArgs e)
-        {
-            AdjustRecentGradesRowHeights();
-        }
-
-        // =========================
-        // STATISTICS CARDS
-        // =========================
-
-        private void AdjustStatisticsCards()
-        {
-            if (pnlContent.ClientSize.Width <= 0)
+            if (pnlSidebar == null ||
+                pnlHeader == null ||
+                pnlContent == null ||
+                pnlRecentGrades == null)
+            {
                 return;
+            }
 
-            const int leftMargin = 25;
-            const int rightMargin = 31;
-            const int columnGap = 39;
+            int formWidth = ClientSize.Width;
+            int formHeight = ClientSize.Height;
 
-            int availableWidth =
-                pnlContent.ClientSize.Width
-                - leftMargin
-                - rightMargin
-                - columnGap;
-
-            int cardWidth = availableWidth / 2;
-
-            if (cardWidth <= 0)
-                return;
-
-            int rightColumnX =
-                leftMargin + cardWidth + columnGap;
-
-            pnlStudentsCard.SetBounds(
-                leftMargin,
-                pnlStudentsCard.Top,
-                cardWidth,
-                pnlStudentsCard.Height
+            int mainWidth = Math.Max(
+                500,
+                formWidth - MainLeft - MainRightMargin
             );
 
-            pnlGradesCard.SetBounds(
-                leftMargin,
-                pnlGradesCard.Top,
-                cardWidth,
-                pnlGradesCard.Height
+            pnlSidebar.SetBounds(
+                0, 0, SidebarWidth, formHeight
+            );
+
+            pnlHeader.SetBounds(
+                MainLeft - 2,
+                0,
+                Math.Max(500, formWidth - MainLeft + 2),
+                64
+            );
+
+            int availableHeight =
+                formHeight - MainTop - MainBottomMargin;
+
+            int cardsAreaHeight = (int)(availableHeight * 0.425);
+
+            cardsAreaHeight = Math.Max(
+                250,
+                Math.Min(cardsAreaHeight, availableHeight - 180)
+            );
+
+            int recentTop = MainTop + cardsAreaHeight + 18;
+
+            int recentHeight = Math.Max(
+                150,
+                formHeight - recentTop - MainBottomMargin
+            );
+
+            pnlContent.SetBounds(
+                MainLeft, MainTop, mainWidth, cardsAreaHeight
+            );
+
+            pnlRecentGrades.SetBounds(
+                MainLeft, recentTop, mainWidth, recentHeight
+            );
+
+            int cardMargin = 18;
+            int cardGap = 24;
+
+            int cardWidth = Math.Max(
+                200,
+                (pnlContent.ClientSize.Width -
+                 (cardMargin * 2) - cardGap) / 2
+            );
+
+            int cardHeight = Math.Max(
+                100,
+                (pnlContent.ClientSize.Height -
+                 (cardMargin * 2) - 16) / 2
+            );
+
+            int rightCardX = cardMargin + cardWidth + cardGap;
+            int secondRowY = cardMargin + cardHeight + 16;
+
+            pnlStudentsCard.SetBounds(
+                cardMargin, cardMargin, cardWidth, cardHeight
             );
 
             pnlCoursesCard.SetBounds(
-                rightColumnX,
-                pnlCoursesCard.Top,
-                cardWidth,
-                pnlCoursesCard.Height
+                rightCardX, cardMargin, cardWidth, cardHeight
+            );
+
+            pnlGradesCard.SetBounds(
+                cardMargin, secondRowY, cardWidth, cardHeight
             );
 
             pnlGPACard.SetBounds(
-                rightColumnX,
-                pnlGPACard.Top,
-                cardWidth,
-                pnlGPACard.Height
+                rightCardX, secondRowY, cardWidth, cardHeight
             );
 
-            AdjustCardDetails(
+            LayoutCard(
                 pnlStudentsCard,
                 lblStudentsTitle,
                 lblStudentsCount,
-                lblStudentsDescription
+                lblStudentsDescription,
+                picTotalStudents,
+                8,
+                57
             );
 
-            AdjustCardDetails(
-                pnlGradesCard,
-                lblGradesTitle,
-                lblGradesCount,
-                lblGradesDescription
-            );
-
-            AdjustCardDetails(
+            LayoutCard(
                 pnlCoursesCard,
                 lblCoursesTitle,
                 lblCoursesCount,
-                lblCoursesDescription
+                lblCoursesDescription,
+                picTotalCourses,
+                10,
+                59
             );
 
-            AdjustCardDetails(
+            LayoutCard(
+                pnlGradesCard,
+                lblGradesTitle,
+                lblGradesCount,
+                lblGradesDescription,
+                picTotalGrades,
+                15,
+                66
+            );
+
+            LayoutCard(
                 pnlGPACard,
                 lblGPATitle,
                 lblAverageGPA,
-                lblGPADescription
-            );
-        }
-
-        private void AdjustCardDetails(
-            Panel card,
-            params Control[] detailControls)
-        {
-            if (!originalCardWidths.ContainsKey(card))
-                return;
-
-            int originalWidth = originalCardWidths[card];
-            int widthDifference = card.Width - originalWidth;
-
-            foreach (Control control in detailControls)
-            {
-                if (!originalControlBounds.ContainsKey(control))
-                    continue;
-
-                Rectangle originalBounds =
-                    originalControlBounds[control];
-
-                control.SetBounds(
-                    originalBounds.X + widthDifference,
-                    originalBounds.Y,
-                    originalBounds.Width,
-                    originalBounds.Height
-                );
-            }
-        }
-
-        // =========================
-        // HEADER: ADMIN IMAGE + TEXT
-        // =========================
-
-        private void AdjustHeaderControls()
-        {
-            int rightPadding = 30;
-            int gap = 10;
-
-            int imageX =
-                pnlHeader.ClientSize.Width
-                - picAdmin.Width
-                - rightPadding;
-
-            picAdmin.Location = new Point(
-                imageX,
-                (pnlHeader.ClientSize.Height - picAdmin.Height) / 2
+                lblGPADescription,
+                picAverageGPA,
+                17,
+                66
             );
 
-            lblAdminName.AutoSize = true;
-
-            int labelX =
-                picAdmin.Left
-                - lblAdminName.Width
-                - gap;
-
-            lblAdminName.Location = new Point(
-                Math.Max(220, labelX),
-                (pnlHeader.ClientSize.Height - lblAdminName.Height) / 2
+            lblRecentGrades.Location = new Point(
+                Math.Max(
+                    10,
+                    (pnlRecentGrades.ClientSize.Width -
+                     lblRecentGrades.Width) / 2
+                ),
+                10
             );
-        }
-
-        // =========================
-        // RECENT GRADES GRID
-        // =========================
-
-        private void AdjustRecentGradesGrid()
-        {
-            int panelWidth = pnlRecentGrades.ClientSize.Width;
-            int panelHeight = pnlRecentGrades.ClientSize.Height;
-
-            if (panelWidth <= 0 || panelHeight <= 0)
-                return;
-
-            // العنوان يظهر أعلى الجدول.
-            lblRecentGrades.Location = new Point(30, 15);
-            lblRecentGrades.Size = new Size(250, 32);
-
-            const int gridLeft = 30;
-            const int gridTop = 60;
-            const int gridRightMargin = 30;
-            const int gridBottomMargin = 10;
-
-            int gridWidth =
-                panelWidth - gridLeft - gridRightMargin;
-
-            int gridHeight =
-                panelHeight - gridTop - gridBottomMargin;
 
             dgvRecentGrades.SetBounds(
-                gridLeft,
-                gridTop,
-                Math.Max(100, gridWidth),
-                Math.Max(100, gridHeight)
+                3,
+                56,
+                Math.Max(100, pnlRecentGrades.ClientSize.Width - 6),
+                Math.Max(80, pnlRecentGrades.ClientSize.Height - 59)
             );
 
-            AdjustRecentGradesRowHeights();
+            dgvRecentGrades.AutoSizeColumnsMode =
+                DataGridViewAutoSizeColumnsMode.Fill;
+
+            lblAdminName.Anchor =
+                AnchorStyles.Top | AnchorStyles.Right;
+
+            picAdmin.Anchor =
+                AnchorStyles.Top | AnchorStyles.Right;
+
+            lblAdminName.Location = new Point(
+                pnlHeader.ClientSize.Width - lblAdminName.Width - 40,
+                15
+            );
+
+            picAdmin.Location = new Point(
+                pnlHeader.ClientSize.Width - picAdmin.Width - 4,
+                17
+            );
+
+            btnDashboard.Width = SidebarWidth;
+            btnStudents.Width = SidebarWidth;
+            btnCourses.Width = SidebarWidth;
+            btnGrades.Width = SidebarWidth - 3;
+            btnReports.Width = SidebarWidth - 3;
+            btnLogout.Width = SidebarWidth - 3;
+
+            btnLogout.Location = new Point(
+                3,
+                pnlSidebar.ClientSize.Height - btnLogout.Height - 25
+            );
+
+            picLogout.Location = new Point(
+                3,
+                btnLogout.Top + (btnLogout.Height - picLogout.Height) / 2
+            );
+
+            pnlSidebar.PerformLayout();
         }
 
-        // تمديد صفوف الجدول لملء المساحة المتاحة.
-        private void AdjustRecentGradesRowHeights()
+        private void LayoutCard(
+            Panel card,
+            Label title,
+            Label count,
+            Label description,
+            PictureBox picture,
+            int titleTop,
+            int countTop)
         {
-            if (dgvRecentGrades == null ||
-                dgvRecentGrades.Rows.Count == 0)
-            {
-                return;
-            }
+            int cardWidth = card.ClientSize.Width;
+            int cardHeight = card.ClientSize.Height;
 
-            int availableHeight =
-                dgvRecentGrades.ClientSize.Height
-                - dgvRecentGrades.ColumnHeadersHeight;
+            int imageSize = Math.Max(
+                65,
+                Math.Min(91, cardHeight - 45)
+            );
 
-            if (availableHeight <= 0)
-                return;
+            picture.Size = new Size(imageSize, imageSize);
 
-            int visibleRows = 0;
+            picture.Location = new Point(
+                18,
+                Math.Max(10, (cardHeight - imageSize) / 2)
+            );
 
-            foreach (DataGridViewRow row in dgvRecentGrades.Rows)
-            {
-                if (!row.IsNewRow && row.Visible)
-                    visibleRows++;
-            }
+            title.Location = new Point(
+                Math.Max(120, cardWidth - title.Width - 36),
+                titleTop
+            );
 
-            if (visibleRows == 0)
-                return;
+            count.Location = new Point(
+                Math.Max(120, cardWidth - count.Width - 78),
+                countTop
+            );
 
-            int rowHeight = availableHeight / visibleRows;
-
-            // منع الصفوف من أن تصبح صغيرة جداً.
-            rowHeight = Math.Max(25, rowHeight);
-
-            foreach (DataGridViewRow row in dgvRecentGrades.Rows)
-            {
-                if (!row.IsNewRow && row.Visible)
-                    row.Height = rowHeight;
-            }
-        }
-
-        // =========================
-        // LOAD DASHBOARD
-        // =========================
-
-        private void DashboardForm_Load(object? sender, EventArgs e)
-        {
-            LoadDashboardData();
+            description.Location = new Point(
+                Math.Max(120, cardWidth - description.Width - 32),
+                Math.Max(10, cardHeight - description.Height - 10)
+            );
         }
 
         // =========================
         // NAVIGATION
         // =========================
 
-        private void btnStudents_Click(object? sender, EventArgs e)
-        {
-            OpenChildForm(() => new StudentsForm());
-        }
-
-        private void btnGrades_Click(object? sender, EventArgs e)
-        {
-            OpenChildForm(() => new GradesForm());
-        }
-
-        private void btnCourses_Click(object? sender, EventArgs e)
-        {
-            OpenChildForm(() => new Courses());
-        }
-
-        private void btnReports_Click(object? sender, EventArgs e)
-        {
-            OpenChildForm(() => new Reports());
-        }
-
-        private void OpenChildForm<T>(Func<T> createForm)
-            where T : Form
+        private void btnStudents_Click(object sender, EventArgs e)
         {
             Hide();
 
-            try
+            using (StudentsForm studentsForm = new StudentsForm())
             {
-                using (T childForm = createForm())
-                {
-                    childForm.ShowDialog(this);
-                }
+                studentsForm.ShowDialog(this);
             }
-            catch (Exception ex)
-            {
-                MessageBox.Show(
-                    "The selected page could not be opened.\n\n" + ex.Message,
-                    "Navigation Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error
-                );
-            }
-            finally
-            {
-                if (!IsDisposed)
-                {
-                    Show();
-                    WindowState = FormWindowState.Maximized;
-                    Activate();
 
-                    AdjustStatisticsCards();
-                    AdjustHeaderControls();
-                    AdjustRecentGradesGrid();
-
-                    LoadDashboardData();
-                }
+            if (!IsDisposed)
+            {
+                Show();
+                LoadDashboardData();
             }
         }
 
-        // =========================
-        // LOGOUT
-        // =========================
-
-        private void btnLogout_Click(object? sender, EventArgs e)
+        private void btnGrades_Click(object sender, EventArgs e)
         {
-            DialogResult result = MessageBox.Show(
-                "Are you sure you want to log out?",
-                "Confirm Logout",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question
-            );
+            Hide();
 
-            if (result == DialogResult.Yes)
-                Close();
+            using (GradesForm gradesForm = new GradesForm())
+            {
+                gradesForm.ShowDialog(this);
+            }
+
+            if (!IsDisposed)
+            {
+                Show();
+                LoadDashboardData();
+            }
+        }
+
+        private void btnCourses_Click(object sender, EventArgs e)
+        {
+            Hide();
+
+            using (Courses coursesForm = new Courses())
+            {
+                coursesForm.ShowDialog(this);
+            }
+
+            if (!IsDisposed)
+            {
+                Show();
+                LoadDashboardData();
+            }
+        }
+
+        private void btnReports_Click(object sender, EventArgs e)
+        {
+            Hide();
+
+            using (Reports reportsForm = new Reports())
+            {
+                reportsForm.ShowDialog(this);
+            }
+
+            if (!IsDisposed)
+            {
+                Show();
+                LoadDashboardData();
+            }
         }
 
         // =========================
@@ -515,10 +353,7 @@ namespace Student_Grades_Management_System
                 {
                     connection.Open();
 
-                    if (!string.Equals(
-                        connection.Database,
-                        "StudentGradesDB",
-                        StringComparison.OrdinalIgnoreCase))
+                    if (connection.Database != "StudentGradesDB")
                     {
                         MessageBox.Show(
                             "The application is connected to the wrong database: "
@@ -581,26 +416,26 @@ namespace Student_Grades_Management_System
                 if (reader.Read())
                 {
                     lblStudentsCount.Text =
-                        Convert.ToString(reader["TotalStudents"]) ?? "0";
+                        Convert.ToString(reader["TotalStudents"]);
 
                     lblCoursesCount.Text =
-                        Convert.ToString(reader["TotalCourses"]) ?? "0";
+                        Convert.ToString(reader["TotalCourses"]);
 
                     lblGradesCount.Text =
-                        Convert.ToString(reader["TotalGrades"]) ?? "0";
+                        Convert.ToString(reader["TotalGrades"]);
 
                     lblAverageGPA.Text =
                         reader["AverageGPA"] == DBNull.Value
                         ? "0.00"
                         : Convert.ToDecimal(
                             reader["AverageGPA"]
-                        ).ToString("0.00");
+                          ).ToString("0.00");
                 }
             }
         }
 
         // =========================
-        // RECENT GRADES DATA
+        // RECENT GRADES
         // =========================
 
         private void LoadRecentGrades(SqlConnection connection)
@@ -610,23 +445,22 @@ namespace Student_Grades_Management_System
                     S.FullName AS StudentName,
                     C.CourseName,
                     G.Score,
-                    CASE
-                            WHEN G.Score >= 95 THEN N'A+'
-                            WHEN G.Score >= 90 THEN N'A'
-                            WHEN G.Score >= 85 THEN N'B+'
-                            WHEN G.Score >= 80 THEN N'B'
-                            WHEN G.Score >= 75 THEN N'C+'
-                            WHEN G.Score >= 70 THEN N'C'
-                            WHEN G.Score >= 50 THEN N'D'
-                            ELSE N'F'
-                        END AS LetterGrade,
-                    CASE WHEN G.Score >= 50 THEN N'Passed' ELSE N'Failed' END AS Status
-                FROM Grades G
-                INNER JOIN Students S
+                    G.LetterGrade,
+                    G.Status
+                FROM dbo.Grades G
+                INNER JOIN dbo.Students S
                     ON G.StudentID = S.StudentID
-                INNER JOIN Courses C
+                INNER JOIN dbo.Courses C
                     ON G.CourseID = C.CourseID
-                ORDER BY G.GradeID DESC;";
+                OUTER APPLY
+                (
+                    SELECT MAX(A.ChangedAt) AS LastChangedAt
+                    FROM dbo.GradeAudit A
+                    WHERE A.GradeID = G.GradeID
+                ) Audit
+                ORDER BY
+                    Audit.LastChangedAt DESC,
+                    G.GradeID DESC;";
 
             using (SqlDataAdapter adapter =
                 new SqlDataAdapter(query, connection))
@@ -658,8 +492,6 @@ namespace Student_Grades_Management_System
 
                 dgvRecentGrades.DataSource = null;
                 dgvRecentGrades.DataSource = table;
-
-                AdjustRecentGradesRowHeights();
             }
         }
 
@@ -667,22 +499,27 @@ namespace Student_Grades_Management_System
         // EXISTING DESIGNER EVENTS
         // =========================
 
-        private void pictureBox1_Click(object? sender, EventArgs e) { }
-        private void button2_Click(object? sender, EventArgs e) { }
-        private void pictureBox5_Click(object? sender, EventArgs e) { }
-        private void pictureBox4_Click(object? sender, EventArgs e) { }
-        private void pictureBox3_Click(object? sender, EventArgs e) { }
-        private void pictureBox2_Click(object? sender, EventArgs e) { }
+        private void pictureBox1_Click(object sender, EventArgs e) { }
+        private void button2_Click(object sender, EventArgs e) { }
+        private void pictureBox5_Click(object sender, EventArgs e) { }
+        private void pictureBox4_Click(object sender, EventArgs e) { }
+        private void pictureBox3_Click(object sender, EventArgs e) { }
+        private void pictureBox2_Click(object sender, EventArgs e) { }
 
-        private void label1_Click(object? sender, EventArgs e) { }
-        private void label2_Click(object? sender, EventArgs e) { }
-        private void label1_Click_1(object? sender, EventArgs e) { }
-        private void label2_Click_1(object? sender, EventArgs e) { }
+        private void label1_Click(object sender, EventArgs e) { }
+        private void label2_Click(object sender, EventArgs e) { }
+        private void label1_Click_1(object sender, EventArgs e) { }
+        private void label2_Click_1(object sender, EventArgs e) { }
 
-        private void lblStudentsTitle_Click(object? sender, EventArgs e) { }
-        private void pnlGPACard_Paint(object? sender, PaintEventArgs e) { }
+        private void lblStudentsTitle_Click(object sender, EventArgs e) { }
+        private void pnlGPACard_Paint(object sender, PaintEventArgs e) { }
 
-        private void lblGradesDescription_Click(object? sender, EventArgs e) { }
-        private void lblStudentsDescription_Click(object? sender, EventArgs e) { }
+        private void lblGradesDescription_Click(object sender, EventArgs e)
+        {
+        }
+
+        private void lblStudentsDescription_Click(object sender, EventArgs e)
+        {
+        }
     }
 }
