@@ -1,4 +1,4 @@
-﻿
+
 using System;
 using Microsoft.Data.SqlClient;
 
@@ -6,11 +6,7 @@ namespace Student_Grades_Management_System.Data
 {
     public static class DatabaseConnection
     {
-        private const string DefaultServer =
-            @"DESKTOP-86VJV2K\SQLEXPRESS01";
-
-        private const string DatabaseName =
-            "StudentGradesDB";
+        private const string DatabaseName = "StudentGradesDB";
 
         private static string GetConnectionString()
         {
@@ -21,7 +17,7 @@ namespace Student_Grades_Management_System.Data
 
             if (string.IsNullOrWhiteSpace(server))
             {
-                server = DefaultServer;
+                server = @".\SQLEXPRESS";
             }
 
             SqlConnectionStringBuilder builder =
