@@ -25,11 +25,17 @@ namespace Student_Grades_Management_System
             MinimizeBox = true;
             MinimumSize = new Size(1000, 650);
 
+            // Navigation events
             btnStudents.Click += btnStudents_Click;
             btnGrades.Click += btnGrades_Click;
             btnCourses.Click += btnCourses_Click;
             btnReports.Click += btnReports_Click;
 
+            // Logout event
+            btnLogout.Click -= btnLogout_Click;
+            btnLogout.Click += btnLogout_Click;
+
+            // Responsive layout
             Resize += DashboardForm_Resize;
             ApplyResponsiveLayout();
         }
@@ -337,6 +343,25 @@ namespace Student_Grades_Management_System
             {
                 Show();
                 LoadDashboardData();
+            }
+        }
+
+        // =========================
+        // LOGOUT
+        // =========================
+
+        private void btnLogout_Click(object sender, EventArgs e)
+        {
+            DialogResult result = MessageBox.Show(
+                "Are you sure you want to log out?",
+                "Confirm Logout",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question
+            );
+
+            if (result == DialogResult.Yes)
+            {
+                Close();
             }
         }
 
