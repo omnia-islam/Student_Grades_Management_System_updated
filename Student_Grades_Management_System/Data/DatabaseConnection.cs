@@ -6,7 +6,11 @@ namespace Student_Grades_Management_System.Data
 {
     public static class DatabaseConnection
     {
-        private const string DatabaseName = "StudentGradesDB";
+        private const string DefaultServer =
+            @"DESKTOP-86VJV2K\SQLEXPRESS01";
+
+        private const string DatabaseName =
+            "StudentGradesDB";
 
         private static string GetConnectionString()
         {
@@ -17,7 +21,7 @@ namespace Student_Grades_Management_System.Data
 
             if (string.IsNullOrWhiteSpace(server))
             {
-                server = @".\SQLEXPRESS";
+                server = DefaultServer;
             }
 
             SqlConnectionStringBuilder builder =
